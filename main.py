@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from typing import Any
+
+from fastapi import Body, FastAPI
 from fastapi.responses import JSONResponse
 
 app = FastAPI()
@@ -33,3 +35,20 @@ def get_task(task_id: int):
             return task
 
     return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+
+@app.post("/tasks", status_code=201)
+def create_task(task_data: dict = Body(default=None)):
+    title = task_data.get("title")
+
+    if not isinstance(title, str) or title.strip() == "":
+        return JSONResponse(status_code=400, content={"error": "Invalid task title"})
+
+    new_task = {
+        "id": len(tasks) + 1,
+        "title": title,
+        "done": False
+    }
+
+    tasks.append(new_task)
+    return new_task
+
