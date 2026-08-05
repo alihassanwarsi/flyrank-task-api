@@ -3,7 +3,11 @@ from typing import Any
 from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
 
-app = FastAPI()
+app = FastAPI(
+    title="Task API",
+    description="A simple API for managing tasks.",
+    version="1.0"
+)
 
 tasks = [
     {"id": 1, "title": "Complete internship assignment", "done": False},
@@ -11,7 +15,7 @@ tasks = [
     {"id": 3, "title": "Update GitHub repository", "done": False},
 ]
 
-@app.get("/")
+@app.get("/", summary="Show API information")
 def api_info():
     return{
         "name": "Task API",
@@ -19,16 +23,16 @@ def api_info():
         "endpoints": ["/tasks"]
     }
 
-@app.get("/health")
+@app.get("/health", summary="Check API health")
 def check_health():
     return {"status": "ok"}
 
 
-@app.get("/tasks")
+@app.get("/tasks", summary="Get all tasks")
 def get_tasks():
     return tasks
 
-@app.get("/tasks/{task_id}")
+@app.get("/tasks/{task_id}", summary="Get one task")
 def get_task(task_id: int):
     for task in tasks:
         if task["id"] == task_id:
@@ -36,7 +40,7 @@ def get_task(task_id: int):
 
     return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
 
-@app.post("/tasks", status_code=201)
+@app.post("/tasks", status_code=201, summary="Create a task")
 def create_task(task_data: dict = Body(default=None)):
     title = task_data.get("title")
 
@@ -52,7 +56,7 @@ def create_task(task_data: dict = Body(default=None)):
     tasks.append(new_task)
     return new_task
 
-@app.put("/tasks/{task_id}")
+@app.put("/tasks/{task_id}", summary="Update a task")
 def update_task(task_id: int, task_data: dict = Body(default=None)):
     task_to_update = None
 
@@ -85,7 +89,7 @@ def update_task(task_id: int, task_data: dict = Body(default=None)):
 
     return task_to_update
 
-@app.delete("/tasks/{task_id}", status_code=204)
+@app.delete("/tasks/{task_id}", status_code=204, summary="Delete a task")
 def delete_task(task_id: int):
     for task in tasks:
         if task["id"] == task_id:
