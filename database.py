@@ -44,9 +44,9 @@ def get_all_tasks():
 
     for row in rows:
         tasks.append({
-            "id": row[0],
-            "title": row[1],
-            "done": row[2]
+            "id": row["id"],
+            "title": row["title"],
+            "done": bool(row["done"])
         })
 
     return tasks
