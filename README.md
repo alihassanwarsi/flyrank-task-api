@@ -1,8 +1,8 @@
 # Task API
 
-A simple CRUD API for managing to-do tasks, built with Python and FastAPI.
+A simple CRUD API for managing to-do tasks, built with Python, FastAPI, and SQLite.
 
-The API stores tasks in memory, so all changes are lost when the server restarts.
+The API stores tasks in a SQLite database, so data remains available after the server restarts.
 
 ## Features
 
@@ -13,23 +13,28 @@ The API stores tasks in memory, so all changes are lost when the server restarts
 - Delete a task
 - Input validation
 - Swagger UI documentation
+- SQLite database storage
+- Data persistence across server restarts
+- Automatic database and table creation
+- Three example tasks seeded when the database is empty
+- Safe parameterized SQL queries
 
 ## Installation
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/alihassanwarsiflyrank-task-api.git
+git clone https://github.com/alihassanwarsi/flyrank-task-api.git
 cd flyrank-task-api
 ```
 
-Create and activate a virtual environment:
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Windows PowerShell:
+Activate it in Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -53,11 +58,21 @@ The API will run at:
 http://localhost:8000
 ```
 
-Swagger UI:
+Swagger UI is available at:
 
 ```text
 http://localhost:8000/docs
 ```
+
+## Database
+
+This project uses SQLite because it stores the complete database in a single file and does not require a separate database server or manual setup.
+
+The database file is named `tasks.db` and is created automatically when the application starts. The `tasks` table is also created automatically if it does not already exist.
+
+If the table is empty, the application adds three example tasks. Restarting the server does not duplicate them, and tasks created through the API remain available after a restart.
+
+The `tasks.db` file is included in `.gitignore`, so every fresh clone creates its own local database automatically.
 
 ## Endpoints
 
@@ -80,11 +95,27 @@ curl -i http://localhost:8000/health
 Example output:
 
 ```text
-content-length: 15
+HTTP/1.1 200 OK
 content-type: application/json
 
 {"status":"ok"}
 ```
+
+## Example SQL Query
+
+The following query returns only completed tasks:
+
+```sql
+SELECT * FROM tasks WHERE done = 1;
+```
+
+I ran this query in DB Browser for SQLite, and it returned only the tasks whose `done` value was set to `1`.
+
+All SQL queries that use user-provided values use parameter placeholders such as `?` instead of adding values directly into SQL strings.
+
+## Database Browser
+
+![SQLite database in DB Browser](screenshots/database-browser.png)
 
 ## Swagger UI
 
