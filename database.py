@@ -68,3 +68,23 @@ def get_task_by_id(task_id):
         "title": row["title"],
         "done": bool(row["done"])
     }
+
+def create_task_in_database(title):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("INSERT INTO tasks (title, done) VALUES (?, ?)", (title, 0))
+
+    connection.commit()
+
+    new_task_id = cursor.lastrowid
+
+    connection.close()
+
+    return {
+        "id": new_task_id,
+        "title": title,
+        "done": False
+    }
+
+

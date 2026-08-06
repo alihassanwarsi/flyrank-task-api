@@ -2,7 +2,12 @@ from typing import Any
 
 from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
-from database import create_database, get_all_tasks, get_task_by_id
+from database import (
+    create_database,
+    create_task_in_database,
+    get_all_tasks,
+    get_task_by_id,
+)
 
 app = FastAPI(
     title="Task API",
@@ -12,11 +17,6 @@ app = FastAPI(
 
 create_database()
 
-tasks = [
-    {"id": 1, "title": "Complete internship assignment", "done": False},
-    {"id": 2, "title": "Review FastAPI concepts", "done": True},
-    {"id": 3, "title": "Update GitHub repository", "done": False},
-]
 
 @app.get("/", summary="Show API information")
 def api_info():
@@ -44,19 +44,16 @@ def get_task(task_id: int):
 
 @app.post("/tasks", status_code=201, summary="Create a task")
 def create_task(task_data: dict = Body(default=None)):
+
+    if task_data is None:
+        return JSONResponse(status_code=400, content={"error": "Task information is required"})
+
     title = task_data.get("title")
 
     if not isinstance(title, str) or title.strip() == "":
         return JSONResponse(status_code=400, content={"error": "Invalid task title"})
 
-    new_task = {
-        "id": len(tasks) + 1,
-        "title": title,
-        "done": False
-    }
-
-    tasks.append(new_task)
-    return new_task
+    return create_task_in_database(title.strip())
 
 @app.put("/tasks/{task_id}", summary="Update a task")
 def update_task(task_id: int, task_data: dict = Body(default=None)):
