@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
-from database import create_database
+from database import create_database, get_all_tasks, get_task_by_id
 
 app = FastAPI(
     title="Task API",
@@ -33,15 +33,14 @@ def check_health():
 
 @app.get("/tasks", summary="Get all tasks")
 def get_tasks():
-    return tasks
+    return get_all_tasks()
 
 @app.get("/tasks/{task_id}", summary="Get one task")
 def get_task(task_id: int):
-    for task in tasks:
-        if task["id"] == task_id:
-            return task
-
-    return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+    task = get_task_by_id(task_id,)
+    if task is None:
+        return JSONResponse(status_code=404, content={"error": f"Task {task_id} not found"})
+    return task
 
 @app.post("/tasks", status_code=201, summary="Create a task")
 def create_task(task_data: dict = Body(default=None)):
