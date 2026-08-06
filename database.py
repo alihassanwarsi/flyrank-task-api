@@ -88,3 +88,26 @@ def create_task_in_database(title):
     }
 
 
+def update_task_in_database(task_id, title, done):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("UPDATE tasks SET title = ?, done = ? WHERE id = ?", (title, int(done), task_id))
+
+    connection.commit()
+    connection.close()
+
+    return get_task_by_id(task_id)
+
+def delete_task_from_database(task_id):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+
+    deleted = cursor.rowcount
+    
+    connection.commit()
+    connection.close()
+
+    return deleted > 0
