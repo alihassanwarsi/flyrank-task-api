@@ -2,12 +2,15 @@ from typing import Any
 
 from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
+from database import create_database
 
 app = FastAPI(
     title="Task API",
     description="A simple API for managing tasks.",
     version="1.0"
 )
+
+create_database()
 
 tasks = [
     {"id": 1, "title": "Complete internship assignment", "done": False},
