@@ -120,3 +120,11 @@ All SQL queries that use user-provided values use parameter placeholders such as
 ## Swagger UI
 
 ![Swagger UI](screenshots/swagger-ui.png)
+
+## Start PostgreSQL with Docker
+
+```bash
+docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql/data -d postgres:16
+```
+
+The PostgreSQL database runs in a Docker container named `taskdb` and stores its data in the `taskdata` volume.
