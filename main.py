@@ -1,5 +1,6 @@
 from supabase_client import supabase
-from fastapi import Body, FastAPI, HTTPException, Response, Request, Depends
+from fastapi import Body, FastAPI, HTTPException, Response, Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -21,6 +22,7 @@ app = FastAPI(
     description="A simple API for managing tasks.",
     version="1.0"
 )
+security = HTTPBearer(auto_error=False)
 
 create_postgres_database()
 
@@ -57,16 +59,11 @@ def login(data: AuthRequest):
 def public_info():
     return {"message": "Welcome stranger! This info is public."}
 
-def get_current_user(request: Request):
-    authorization = request.headers.get("Authorization")
-
-    if not authorization:
+def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(security)):
+    if credentials is None:
         raise HTTPException(status_code=401, detail="Access token required")
 
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Access token required")
-
-    token = authorization.replace("Bearer ", "", 1).strip()
+    token = credentials.credentials
 
     if not token:
         raise HTTPException(status_code=401, detail="Access token required")
