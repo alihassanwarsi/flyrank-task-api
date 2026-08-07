@@ -84,7 +84,18 @@ def protected_profile(request: Request):
     if not token:
         return JSONResponse(status_code=401, content={"error": "Access token required"})
 
-    return {"message": "Protected route reached", "token_received": True}
+    try:
+        response = supabase.auth.get_user(token)
+        user = response.user
+
+        return {
+            "id": user.id,
+            "email": user.email,
+            "created_at": user.created_at
+        }
+
+    except Exception:
+        return JSONResponse(status_code=401, content={"error": "Invalid or expired token"})
     
 @app.get("/", summary="Show API information")
 def api_info():
