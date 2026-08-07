@@ -1,7 +1,6 @@
 from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
 from database import (
-    create_database,
     create_postgres_database,
     create_task_in_database,
     delete_task_from_database,

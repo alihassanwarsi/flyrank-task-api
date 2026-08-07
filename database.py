@@ -1,24 +1,26 @@
 import os
-import sqlite3
 import psycopg
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
 
-def get_connection():
-    connection = sqlite3.connect("tasks.db")
-    connection.row_factory = sqlite3.Row
-    return connection
+def get_postgres_connection():
+    database_url = os.getenv("DATABASE_URL")
 
-def create_database():
-    connection = get_connection()
+    if database_url is None:
+        raise ValueError("DATABASE_URL is missing from .env")
+
+    return psycopg.connect(database_url)
+
+def create_postgres_database():
+    connection = get_postgres_connection()
     cursor = connection.cursor()
 
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS tasks(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id SERIAL PRIMARY KEY,
             title TEXT NOT NULL,
-            done INTEGER NOT NULL
+            done BOOLEAN NOT NULL DEFAULT FALSE
         )
     ''')
 
@@ -27,12 +29,12 @@ def create_database():
 
     if task_count == 0:
         example_tasks = [
-            ("Complete internship assignment", 0),
-            ("Review FastAPI concepts", 1),
-            ("Update GitHub repository", 0)
+            ("Complete internship assignment", False),
+            ("Review FastAPI concepts", True),
+            ("Update GitHub repository", False)
         ]
 
-        cursor.executemany("INSERT INTO tasks (title, done) VALUES (?, ?)", example_tasks)
+        cursor.executemany("INSERT INTO tasks (title, done) VALUES (%s, %s)", example_tasks)
 
     connection.commit()
     connection.close()
@@ -75,15 +77,17 @@ def get_task_by_id(task_id):
     }
 
 def create_task_in_database(title):
-    connection = get_connection()
+    connection = get_postgres_connection()
     cursor = connection.cursor()
 
-    cursor.execute("INSERT INTO tasks (title, done) VALUES (?, ?)", (title, 0))
+    cursor.execute(
+        "INSERT INTO tasks (title, done) VALUES (%s, %s) RETURNING id",
+        (title, False)
+    )
+
+    new_task_id = cursor.fetchone()[0]
 
     connection.commit()
-
-    new_task_id = cursor.lastrowid
-
     connection.close()
 
     return {
@@ -93,21 +97,29 @@ def create_task_in_database(title):
     }
 
 def update_task_in_database(task_id, title, done):
-    connection = get_connection()
+    connection = get_postgres_connection()
     cursor = connection.cursor()
 
-    cursor.execute("UPDATE tasks SET title = ?, done = ? WHERE id = ?", (title, int(done), task_id))
+    cursor.execute(
+        "UPDATE tasks SET title = %s, done = %s WHERE id = %s",
+        (title, done, task_id)
+    )
+
+    updated = cursor.rowcount
 
     connection.commit()
     connection.close()
 
+    if updated == 0:
+        return None
+
     return get_task_by_id(task_id)
 
 def delete_task_from_database(task_id):
-    connection = get_connection()
+    connection = get_postgres_connection()
     cursor = connection.cursor()
 
-    cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    cursor.execute("DELETE FROM tasks WHERE id = %s", (task_id,))
 
     deleted = cursor.rowcount
 
@@ -116,37 +128,3 @@ def delete_task_from_database(task_id):
 
     return deleted > 0
 
-def get_postgres_connection():
-    database_url = os.getenv("DATABASE_URL")
-
-    if database_url is None:
-        raise ValueError("DATABASE_URL is missing from .env")
-
-    return psycopg.connect(database_url)
-
-def create_postgres_database():
-    connection = get_postgres_connection()
-    cursor = connection.cursor()
-
-    cursor.execute('''
-        CREATE TABLE IF NOT EXISTS tasks(
-            id SERIAL PRIMARY KEY,
-            title TEXT NOT NULL,
-            done BOOLEAN NOT NULL DEFAULT FALSE
-        )
-    ''')
-
-    cursor.execute("SELECT COUNT(*) FROM tasks")
-    task_count = cursor.fetchone()[0]
-
-    if task_count == 0:
-        example_tasks = [
-            ("Complete internship assignment", False),
-            ("Review FastAPI concepts", True),
-            ("Update GitHub repository", False)
-        ]
-
-        cursor.executemany("INSERT INTO tasks (title, done) VALUES (%s, %s)", example_tasks)
-
-    connection.commit()
-    connection.close()
