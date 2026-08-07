@@ -1,5 +1,5 @@
 from supabase_client import supabase
-from fastapi import Body, FastAPI, HTTPException, Response
+from fastapi import Body, FastAPI, HTTPException, Response, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -65,8 +65,27 @@ def login(data: AuthRequest):
     except Exception:
         return JSONResponse(status_code=401, content={"error": "Invalid login credentials"})
 
+@app.get("/public/info")
+def public_info():
+    return {"message": "Welcome stranger! This info is public."}
 
+@app.get("/protected/profile")
+def protected_profile(request: Request):
+    authorization = request.headers.get("Authorization")
 
+    if not authorization:
+        return JSONResponse(status_code=401, content={"error": "Access token required"})
+
+    if not authorization.startswith("Bearer "):
+        return JSONResponse(status_code=401, content={"error": "Access token required"})
+
+    token = authorization.replace("Bearer ", "", 1).strip()
+
+    if not token:
+        return JSONResponse(status_code=401, content={"error": "Access token required"})
+
+    return {"message": "Protected route reached", "token_received": True}
+    
 @app.get("/", summary="Show API information")
 def api_info():
     return{
