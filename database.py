@@ -38,10 +38,10 @@ def create_database():
     connection.close()
 
 def get_all_tasks():
-    connection = get_connection()
+    connection = get_postgres_connection()
     cursor = connection.cursor()
 
-    cursor.execute("SELECT * FROM tasks")
+    cursor.execute("SELECT * FROM tasks ORDER BY id")
     rows = cursor.fetchall()
     connection.close()
 
@@ -49,18 +49,18 @@ def get_all_tasks():
 
     for row in rows:
         tasks.append({
-            "id": row["id"],
-            "title": row["title"],
-            "done": bool(row["done"])
+            "id": row[0],
+            "title": row[1],
+            "done": bool(row[2])
         })
 
     return tasks
 
 def get_task_by_id(task_id):
-    connection = get_connection()
+    connection = get_postgres_connection()
     cursor = connection.cursor()
 
-    cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+    cursor.execute("SELECT * FROM tasks WHERE id = %s", (task_id,))
 
     row = cursor.fetchone()
     connection.close()
@@ -69,9 +69,9 @@ def get_task_by_id(task_id):
         return None
 
     return {
-        "id": row["id"],
-        "title": row["title"],
-        "done": bool(row["done"])
+        "id": row[0],
+        "title": row[1],
+        "done": bool(row[2])
     }
 
 def create_task_in_database(title):
