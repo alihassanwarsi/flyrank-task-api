@@ -1,6 +1,8 @@
 from supabase_client import supabase
-from fastapi import Body, FastAPI, Response
+from fastapi import Body, FastAPI, HTTPException, Response
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from database import (
     create_postgres_database,
     create_task_in_database,
@@ -10,6 +12,10 @@ from database import (
     update_task_in_database,
 )
 
+class AuthRequest(BaseModel):
+    email: str | None = None
+    password: str | None = None
+
 app = FastAPI(
     title="Task API",
     description="A simple API for managing tasks.",
@@ -17,6 +23,48 @@ app = FastAPI(
 )
 
 create_postgres_database()
+
+class AuthRequest(BaseModel):
+    email: str | None = None
+    password: str | None = None
+
+app = FastAPI(
+    title="Task API",
+    description="A simple API for managing tasks.",
+    version="1.0"
+)
+
+create_postgres_database()
+
+@app.post("/auth/signup", status_code=201)
+def signup(data: AuthRequest):
+    if not data.email or not data.password:
+        return JSONResponse(status_code=400, content={"error": "Email and password are required"})
+
+    try:
+        response = supabase.auth.sign_up({"email": data.email, "password": data.password})
+
+        return {"user": jsonable_encoder(response.user)}
+
+    except Exception:
+        return JSONResponse(status_code=400, content={"error": "Failed to sign up user"})
+
+@app.post("/auth/login")
+def login(data: AuthRequest):
+    if not data.email or not data.password:
+        return JSONResponse(status_code=400, content={"error": "Email and password are required"})
+
+    try:
+        response = supabase.auth.sign_in_with_password({"email": data.email, "password": data.password})
+
+        if response.session is None:
+            return JSONResponse(status_code=401, content={"error": "Invalid login credentials"})
+
+        return {"access_token": response.session.access_token, "refresh_token": response.session.refresh_token}
+
+    except Exception:
+        return JSONResponse(status_code=401, content={"error": "Invalid login credentials"})
+
 
 
 @app.get("/", summary="Show API information")
