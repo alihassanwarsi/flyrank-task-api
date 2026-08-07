@@ -1,8 +1,8 @@
 # Task API
 
-A simple CRUD API for managing to-do tasks, built with Python, FastAPI, and SQLite.
+A CRUD API for managing to-do tasks, built with Python, FastAPI, PostgreSQL, and Docker.
 
-The API stores tasks in a SQLite database, so data remains available after the server restarts.
+The API and PostgreSQL database run together with Docker Compose, and task data remains available after the containers are stopped and recreated.
 
 ## Features
 
@@ -13,13 +13,24 @@ The API stores tasks in a SQLite database, so data remains available after the s
 - Delete a task
 - Input validation
 - Swagger UI documentation
-- SQLite database storage
-- Data persistence across server restarts
+- PostgreSQL database storage
 - Automatic database and table creation
-- Three example tasks seeded when the database is empty
+- Three example tasks seeded only when the table is empty
 - Safe parameterized SQL queries
+- Dockerized API and database
+- Persistent data using a Docker volume
+- One-command startup with Docker Compose
 
-## Installation
+## Tech Stack
+
+- Python
+- FastAPI
+- PostgreSQL
+- Psycopg
+- Docker
+- Docker Compose
+
+## Run the Project
 
 Clone the repository:
 
@@ -28,68 +39,95 @@ git clone https://github.com/alihassanwarsi/flyrank-task-api.git
 cd flyrank-task-api
 ```
 
-Create a virtual environment:
+Create the environment file.
 
-```bash
-python -m venv .venv
-```
-
-Activate it in Windows PowerShell:
+On Windows PowerShell:
 
 ```powershell
-.venv\Scripts\Activate.ps1
+Copy-Item .env.example .env
 ```
 
-Install the dependencies:
+On macOS or Linux:
 
 ```bash
-pip install -r requirements.txt
+cp .env.example .env
 ```
 
-## Run the API
+Start the API and PostgreSQL database:
 
 ```bash
-uvicorn main:app --reload
+docker compose up --build
 ```
 
 The API will run at:
 
 ```text
-http://localhost:8000
+http://127.0.0.1:8000
 ```
 
-Swagger UI is available at:
+Swagger UI will be available at:
 
 ```text
-http://localhost:8000/docs
+http://127.0.0.1:8000/docs
 ```
+
+Stop the stack:
+
+```bash
+docker compose down
+```
+
+The PostgreSQL data is stored in a Docker volume, so it remains available after the containers are removed and started again.
+
+## Environment Variables
+
+The required variables are listed in `.env.example`.
+
+| Variable | Purpose |
+|---|---|
+| `POSTGRES_USER` | PostgreSQL username |
+| `POSTGRES_PASSWORD` | PostgreSQL password |
+| `POSTGRES_DB` | PostgreSQL database name |
+| `DATABASE_URL` | PostgreSQL connection string |
+
+The real `.env` file is included in `.gitignore` and should never be committed.
 
 ## Database
 
-This project uses SQLite because it stores the complete database in a single file and does not require a separate database server or manual setup.
+The project uses PostgreSQL running inside a Docker container.
 
-The database file is named `tasks.db` and is created automatically when the application starts. The `tasks` table is also created automatically if it does not already exist.
+When the API starts, it automatically creates the `tasks` table if it does not already exist:
 
-If the table is empty, the application adds three example tasks. Restarting the server does not duplicate them, and tasks created through the API remain available after a restart.
+```sql
+CREATE TABLE IF NOT EXISTS tasks (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    done BOOLEAN NOT NULL DEFAULT FALSE
+);
+```
 
-The `tasks.db` file is included in `.gitignore`, so every fresh clone creates its own local database automatically.
+If the table is empty, the application inserts three example tasks. Restarting the API does not duplicate them.
 
-## Endpoints
+All CRUD operations use PostgreSQL, and SQL queries containing values use parameterized placeholders instead of building SQL strings directly.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/` | Show API information |
-| GET | `/health` | Check API health |
-| GET | `/tasks` | Get all tasks |
-| GET | `/tasks/{task_id}` | Get one task |
-| POST | `/tasks` | Create a task |
-| PUT | `/tasks/{task_id}` | Update a task |
-| DELETE | `/tasks/{task_id}` | Delete a task |
+## API Endpoints
+
+| Method | Endpoint | Description | Success Status |
+|---|---|---|---|
+| GET | `/` | Show API information | `200 OK` |
+| GET | `/health` | Check API health | `200 OK` |
+| GET | `/tasks` | Get all tasks | `200 OK` |
+| GET | `/tasks/{task_id}` | Get one task | `200 OK` |
+| POST | `/tasks` | Create a task | `201 Created` |
+| PUT | `/tasks/{task_id}` | Update a task | `200 OK` |
+| DELETE | `/tasks/{task_id}` | Delete a task | `204 No Content` |
+
+Unknown task IDs return `404 Not Found`, and invalid request bodies return a JSON validation error.
 
 ## Example Request
 
 ```bash
-curl -i http://localhost:8000/health
+curl -i http://127.0.0.1:8000/tasks
 ```
 
 Example output:
@@ -98,33 +136,64 @@ Example output:
 HTTP/1.1 200 OK
 content-type: application/json
 
-{"status":"ok"}
+[
+  {
+    "id": 1,
+    "title": "Complete internship assignment",
+    "done": false
+  },
+  {
+    "id": 2,
+    "title": "Review FastAPI concepts",
+    "done": true
+  },
+  {
+    "id": 3,
+    "title": "Update GitHub repository",
+    "done": false
+  }
+]
 ```
 
-## Example SQL Query
+## Verify the PostgreSQL Data
 
-The following query returns only completed tasks:
+View the tables:
 
-```sql
-SELECT * FROM tasks WHERE done = 1;
+```bash
+docker compose exec db psql -U postgres -d tasks -c "\dt"
 ```
 
-I ran this query in DB Browser for SQLite, and it returned only the tasks whose `done` value was set to `1`.
+View all tasks:
 
-All SQL queries that use user-provided values use parameter placeholders such as `?` instead of adding values directly into SQL strings.
+```bash
+docker compose exec db psql -U postgres -d tasks -c "SELECT * FROM tasks ORDER BY id;"
+```
 
-## Database Browser
+## Data Persistence
 
-![SQLite database in DB Browser](screenshots/database-browser.png)
+The `taskdata` Docker volume stores the PostgreSQL data.
+
+To verify persistence:
+
+```bash
+docker compose down
+docker compose up -d
+```
+
+After the stack starts again, request the tasks:
+
+```bash
+curl -i http://127.0.0.1:8000/tasks
+```
+
+The existing rows will still be available.
+
+> Running `docker compose down -v` also removes the database volume and its stored data.
+
+## PostgreSQL Data
+
+![PostgreSQL tasks table](screenshots/postgres-data.png)
 
 ## Swagger UI
 
 ![Swagger UI](screenshots/swagger-ui.png)
-
-## Start PostgreSQL with Docker
-
-```bash
-docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql/data -d postgres:16
-```
-
-The PostgreSQL database runs in a Docker container named `taskdb` and stores its data in the `taskdata` volume.
