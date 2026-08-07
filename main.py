@@ -2,6 +2,7 @@ from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
 from database import (
     create_database,
+    create_postgres_database,
     create_task_in_database,
     delete_task_from_database,
     get_all_tasks,
@@ -15,7 +16,7 @@ app = FastAPI(
     version="1.0"
 )
 
-create_database()
+create_postgres_database()
 
 
 @app.get("/", summary="Show API information")
