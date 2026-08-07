@@ -1,3 +1,4 @@
+from supabase_client import supabase
 from fastapi import Body, FastAPI, Response
 from fastapi.responses import JSONResponse
 from database import (
