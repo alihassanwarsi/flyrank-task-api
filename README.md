@@ -4,6 +4,17 @@ A secure CRUD API for managing to-do tasks, built with Python, FastAPI, PostgreS
 
 The project includes the original task-management API plus authentication with sign up, login, logout, JWT verification, protected routes, and Swagger UI bearer authorization.
 
+## Assignment Progression
+
+This repo bundles four sequential internship assignments, each building on the last:
+
+- **a1-crud-api**: Basic CRUD API for tasks using SQLite
+- **a2-database**: Migrated storage to PostgreSQL, with full CRUD over raw SQL
+- **a3-docker**: Containerized the API and PostgreSQL with Docker Compose into a one-command stack
+- **a4-auth**: Added Supabase authentication, JWT verification middleware, protected routes, and Swagger UI bearer auth
+
+The sections below describe the final, fully-integrated version of the API.
+
 ## Features
 
 ### Task API
